@@ -1,28 +1,9 @@
 version: 2
 updates:
-  - package-ecosystem: "maven"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    groups:
-      maven-plugins:
-        patterns: ["org.apache.maven.plugins:*"]
-      maven-dependencies:
-        patterns: ["*"]
-        update-types: ["minor", "patch"]
-
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
       interval: "weekly"
     groups:
       docker-images:
-        patterns: ["*"]
-
-  - package-ecosystem: "docker-compose"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    groups:
-      compose-images:
         patterns: ["*"]

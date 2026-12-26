@@ -1,0 +1,440 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Quotes-Rest API",
+    "version": "3.1.0",
+    "description": "Random and searchable quotes.",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "paths": {
+    "/random": {
+      "get": {
+        "summary": "Get random quotes",
+        "operationId": "getRandomQuotes",
+        "description": "Returns distinct quotes in random order, optionally only from those matching the filters.",
+        "parameters": [
+          {
+            "name": "count",
+            "in": "query",
+            "description": "Number of quotes. Zero and negative numbers return an empty array.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 5
+            }
+          },
+          {
+            "$ref": "#/components/parameters/q"
+          },
+          {
+            "$ref": "#/components/parameters/author"
+          },
+          {
+            "$ref": "#/components/parameters/tag"
+          },
+          {
+            "$ref": "#/components/parameters/minLength"
+          },
+          {
+            "$ref": "#/components/parameters/maxLength"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The quotes. Fewer than `count` if not enough match.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Quote"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A length filter is not a non-negative integer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`count` is not a 32-bit integer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/quotes": {
+      "get": {
+        "summary": "Search quotes",
+        "operationId": "searchQuotes",
+        "description": "Returns one page of the quotes matching all filters.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/q"
+          },
+          {
+            "$ref": "#/components/parameters/author"
+          },
+          {
+            "$ref": "#/components/parameters/tag"
+          },
+          {
+            "$ref": "#/components/parameters/minLength"
+          },
+          {
+            "$ref": "#/components/parameters/maxLength"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sort key. Without it, quotes keep a fixed order.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "author",
+                "length",
+                "dateadded"
+              ]
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "description": "Sort direction.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "asc"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of quotes to skip.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of results.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuotePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter is invalid. `title` says which.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/authors": {
+      "get": {
+        "summary": "List authors",
+        "operationId": "listAuthors",
+        "responses": {
+          "200": {
+            "description": "All authors, ordered by slug.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Author"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tags": {
+      "get": {
+        "summary": "List tags",
+        "operationId": "listTags",
+        "responses": {
+          "200": {
+            "description": "All tags, ordered by name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Tag"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "q": {
+        "name": "q",
+        "in": "query",
+        "description": "Words that must all occur in the quote, in any order. Case and accents are ignored.",
+        "schema": {
+          "type": "string"
+        },
+        "example": "time money"
+      },
+      "author": {
+        "name": "author",
+        "in": "query",
+        "description": "Part of the author's name, or the exact slug. Separate several with commas to match any of them. Case and accents are ignored.",
+        "schema": {
+          "type": "string"
+        },
+        "example": "einstein,mark-twain"
+      },
+      "tag": {
+        "name": "tag",
+        "in": "query",
+        "description": "A tag. Separate several with commas to match any of them, or repeat the parameter to require all. Case is ignored.",
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "style": "form",
+        "explode": true,
+        "example": [
+          "wisdom,love",
+          "life"
+        ]
+      },
+      "minLength": {
+        "name": "minLength",
+        "in": "query",
+        "description": "Shortest quote to return, in characters.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "maxLength": {
+        "name": "maxLength",
+        "in": "query",
+        "description": "Longest quote to return, in characters.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "schemas": {
+      "Quote": {
+        "type": "object",
+        "required": [
+          "id",
+          "content",
+          "author",
+          "authorSlug",
+          "tags",
+          "length",
+          "dateadded",
+          "datemodified"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "rDZezIKy6KJ7"
+          },
+          "content": {
+            "type": "string",
+            "description": "The quote, wrapped in double quotation marks.",
+            "example": "\"If we did the things we are capable of, we would astound ourselves.\""
+          },
+          "author": {
+            "type": "string",
+            "example": "Thomas Edison"
+          },
+          "authorSlug": {
+            "type": "string",
+            "example": "thomas-edison"
+          },
+          "tags": {
+            "type": "string",
+            "description": "Comma-separated tags in square brackets.",
+            "example": "[Famous Quotes]"
+          },
+          "length": {
+            "type": "integer",
+            "description": "Characters in the quote, without the quotation marks.",
+            "example": 67
+          },
+          "dateadded": {
+            "type": "string",
+            "format": "date",
+            "example": "2021-03-08"
+          },
+          "datemodified": {
+            "type": "string",
+            "format": "date",
+            "example": "2023-04-15"
+          }
+        }
+      },
+      "QuotePage": {
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "quotes"
+        ],
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "Number of matches across all pages."
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "quotes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Quote"
+            }
+          }
+        }
+      },
+      "Author": {
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "count"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string",
+            "example": "albert-einstein"
+          },
+          "name": {
+            "type": "string",
+            "example": "Albert Einstein"
+          },
+          "count": {
+            "type": "integer",
+            "description": "Number of quotes."
+          }
+        }
+      },
+      "Tag": {
+        "type": "object",
+        "required": [
+          "name",
+          "count"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Wisdom"
+          },
+          "count": {
+            "type": "integer",
+            "description": "Number of quotes."
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "title",
+          "status",
+          "type",
+          "details"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "limit must be at most 100"
+          },
+          "status": {
+            "type": "integer",
+            "example": 400
+          },
+          "type": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

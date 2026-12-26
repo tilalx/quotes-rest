@@ -1,23 +1,51 @@
+<img src="public/logo.svg" alt="" width="64">
+
 # Quotes-Rest API Documentation
 
 This API provides access to a collection of inspirational quotes. Below you'll find the API reference and details about the API's authors.
 
 ## API Reference
 
-### Get Random Quotes
+The full OpenAPI specification is in [`public/openapi.json`](public/openapi.json) and served at `/openapi.json`.
 
-Retrieve random quotes. Optionally specify the number of quotes to return using the `count` parameter.
+| Endpoint | Returns |
+|---|---|
+| `GET /random` | Random quotes, 5 unless `count` says otherwise |
+| `GET /quotes` | Search results in pages, with the total number of matches |
+| `GET /authors` | All authors with their number of quotes |
+| `GET /tags` | All tags with their number of quotes |
 
-```http
-GET /random?count={number_of_quotes}
-```
+`/random` and `/quotes` accept these filters, which can be combined:
 
-Parameters:
-- `number_of_quotes` (integer): The number of random quotes to retrieve. If omitted, defaults to 1.
+| Parameter | Matches |
+|---|---|
+| `q` | Quotes containing all of these words |
+| `author` | Part of the author's name, or the slug. Commas mean "any of" |
+| `tag` | A tag. Commas mean "any of", repeating the parameter means "all of" |
+| `minLength`, `maxLength` | Length in characters |
+
+`/quotes` also accepts `sort` (`author`, `length`, `dateadded`), `order` (`asc`, `desc`), `limit` (up to 100, default 20) and `offset`.
 
 Examples:
-- To retrieve a single random quote: `/random`
-- To retrieve five random quotes: `/random?count=5`
+- One random quote: `/random?count=1`
+- Three random short quotes about love or wisdom: `/random?count=3&tag=love,wisdom&maxLength=80`
+- Einstein on imagination, longest first: `/quotes?author=einstein&q=imagination&sort=length&order=desc`
+
+## Running
+
+```sh
+docker compose up -d --build
+```
+
+The service then listens on port 7080. It needs no database or configuration: the quotes in `data/quotes.tsv` are compiled into the binary, so run the command again after changing them.
+
+With plain `podman run`, add `--sysctl net.ipv4.ip_unprivileged_port_start=80`.
+
+Run the tests with `cargo test`.
+
+## Quote sources
+
+6,823 of the quotes come from [English Historical Quotes](https://huggingface.co/datasets/m-ric/english_historical_quotes) by Aymeric Roucher, published under the MIT License.
 
 ## Authors
 

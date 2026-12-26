@@ -1,0 +1,13 @@
+[package]
+name = "quotes"
+version = "3.1.0"
+edition = "2024"
+description = "Quotes API"
+license = "MIT"
+publish = false
+
+[dependencies]
+
+[profile.release]
+strip = true
+lto = true

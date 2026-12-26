@@ -1,22 +1,17 @@
-FROM docker.io/library/maven:3.10.2-eclipse-temurin-27@sha256:f290c21ed5f807f94c4d9cb4bfd7d73fa2be3b3905ee508130352935eea0e23f AS builder
+FROM docker.io/library/rust:1.100.1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS builder
 
 WORKDIR /app
 
-COPY pom.xml .
-RUN mvn -B -q dependency:go-offline
-
+COPY Cargo.toml Cargo.lock ./
 COPY src ./src
-RUN mvn -B package
+COPY data ./data
+COPY public ./public
+RUN cargo test --locked && cargo build --release --locked
 
-FROM gcr.io/distroless/java25-debian13:nonroot@sha256:1824306a43ade0e23658a606e8b6bd4422778a5e5d437cfc7c4035dce32396ca
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 
-# No shell in distroless: extra JVM flags go in JAVA_TOOL_OPTIONS, which the JVM reads itself.
-ARG JAVA_OPTS=""
-ENV JAVA_TOOL_OPTIONS=$JAVA_OPTS
-
-WORKDIR /app
-COPY --from=builder /app/target/*-jar-with-dependencies.jar /app/quotesrest.jar
+COPY --from=builder /app/target/release/quotes /quotes
 
 EXPOSE 80
 
-ENTRYPOINT ["java", "-jar", "/app/quotesrest.jar"]
+ENTRYPOINT ["/quotes"]

@@ -1,27 +1,12 @@
 services:
   app:
     image: tilalx/quotes-rest:latest
+    build: .
     container_name: quotes-rest
     ports:
       - "7080:80"
-    environment:
-        #postgresql
-      - PGHOST=quotes-db
-      - PGPORT=5432
-      - PGDATABASE=quotes
-      - PGDBUSER=postgres
-      - PGDBPASSWORD=secretpassword
-      - PGSSL=true
-      - PGSSLMODE=prefer
-      - PGCONNECTTIMEOUT=30
+    # Lets the non-root user listen on port 80. Docker does this by default, Podman does not.
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 80
+    mem_limit: 1g
     restart: always
-
-  quotes-db:
-    image: docker.io/library/postgres:19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
-    container_name: quotes-db
-    ports:
-      - "5432:5432"
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: secretpassword
-      POSTGRES_DB: quotes
