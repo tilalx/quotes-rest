@@ -24,7 +24,7 @@
           {
             "name": "count",
             "in": "query",
-            "description": "Number of quotes. Zero and negative numbers return an empty array.",
+            "description": "Number of quotes, at most 100. Larger numbers return 100, zero and negative numbers an empty array.",
             "schema": {
               "type": "integer",
               "format": "int32",

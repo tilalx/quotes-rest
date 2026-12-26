@@ -29,6 +29,9 @@ fn asset(path: &str) -> Option<(&'static str, &'static [u8])> {
     })
 }
 
+/// Most quotes in one response, so that parallel requests cannot use up the memory.
+const MAX_COUNT: usize = 100;
+
 type Params = Vec<(String, String)>;
 
 /// Decodes a query string. Pairs with broken percent-encoding are ignored.
@@ -88,8 +91,8 @@ fn filter(params: &Params) -> Result<Filter, String> {
 /// One page of search results.
 fn search(params: &Params) -> Result<String, String> {
     let limit = number(params, "limit")?.unwrap_or(20);
-    if limit > 100 {
-        return Err("limit must be at most 100".into());
+    if limit > MAX_COUNT {
+        return Err(format!("limit must be at most {MAX_COUNT}"));
     }
     let offset = number(params, "offset")?.unwrap_or(0);
     let compare: fn(&Quote, &Quote) -> Ordering = match all(params, "sort").next() {
@@ -160,7 +163,8 @@ fn random(req: &Request, params: &Params) -> Response {
             "",
         );
     };
-    let picked = filter(params).map(|f| quotes::json_array(&quotes::pick(f.apply(), count)));
+    let picked = filter(params)
+        .map(|f| quotes::json_array(&quotes::pick(f.apply(), count.min(MAX_COUNT as i32))));
     json_or_bad_request(req, picked)
 }
 
@@ -351,6 +355,8 @@ mod tests {
             assert_eq!(response.split_once("\r\n\r\n").unwrap().1, body, "{line}");
         }
         assert!(request("GET /random?count=0").contains("\r\nETag: 18153657\r\n"));
+        let capped = request("GET /random?count=100000");
+        assert_eq!(capped.matches(r#""authorSlug":"#).count(), MAX_COUNT);
         assert!(request("GET /random?count=x").starts_with("HTTP/1.1 500 Server Error\r\n"));
         assert!(request("POST /random").contains("\r\nAllow: GET\r\n"));
         for line in [

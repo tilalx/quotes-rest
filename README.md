@@ -10,7 +10,7 @@ The full OpenAPI specification is in [`public/openapi.json`](public/openapi.json
 
 | Endpoint | Returns |
 |---|---|
-| `GET /random` | Random quotes, 5 unless `count` says otherwise |
+| `GET /random` | Random quotes, 5 unless `count` says otherwise, at most 100 |
 | `GET /quotes` | Search results in pages, with the total number of matches |
 | `GET /authors` | All authors with their number of quotes |
 | `GET /tags` | All tags with their number of quotes |
